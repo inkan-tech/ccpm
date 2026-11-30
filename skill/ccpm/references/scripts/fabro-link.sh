@@ -21,7 +21,8 @@ case "${1:-}" in
     fabro inspect "$run_id" >/dev/null || { echo "❌ Fabro run $run_id not found." >&2; exit 1; }
     gh issue comment "$issue" --repo "$REPO" \
       --body "🔗 Fabro run: \`$run_id\` (\`fabro attach $run_id\`)" >/dev/null
-    bash "$here/project-board.sh" status "$issue" "In Progress"
+    # Boards with other column names (e.g. "Running") set CCPM_BOARD_START_STATUS.
+    bash "$here/project-board.sh" status "$issue" "${CCPM_BOARD_START_STATUS:-In Progress}"
     echo "  ✅ Run $run_id linked to #$issue"
     ;;
   pr)

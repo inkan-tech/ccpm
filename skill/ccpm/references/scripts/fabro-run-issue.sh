@@ -17,6 +17,11 @@ REPO=$(echo "$remote_url" | sed 's|.*github.com[:/]||' | sed 's|\.git$||')
 target=${3:-$REPO}
 
 command -v fabro >/dev/null 2>&1 || { echo "❌ fabro CLI not found in PATH." >&2; exit 1; }
+# Never start a task whose dependencies or preconditions are not met.
+if ! python3 -I "$here/deps-check.py" "$issue" --repo "$REPO"; then
+  echo "❌ #$issue not started: preconditions not met (see above)." >&2
+  exit 3
+fi
 
 goal_file=$(mktemp)
 trap 'rm -f "$goal_file"' EXIT

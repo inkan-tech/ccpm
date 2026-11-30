@@ -238,10 +238,21 @@ Shared files that commonly need coordination (types, config, package.json) shoul
 
 **Trigger**: A task is built by a [Fabro](https://github.com/inkan-tech/fabro) workflow run (`fabro run ...`). Fabro is optional. Both scripts exit 0 with a notice when the `fabro` CLI is missing.
 
-To start the run and link it in one step (issue title and body become the run goal, run id is commented on the issue):
+**Never start a run for a task whose preconditions are not met.** Check first:
+```bash
+python3 -I <skill_path>/references/scripts/deps-check.py <N> --repo <owner/repo>
+```
+Exit 0: the task can start. Any other exit: do not start, do not `fabro retry`, and do not move the card to a column that triggers a run. The check reads GitHub and fails closed. It blocks on:
+- a dependency that is not CLOSED, also through other dependencies (transitive): `depends_on:` in the task file, the issue `## Dependencies` section, "Task K" (K-th task of the same `epic:` label), and lines such as "Depends on #N", "Dépend de : #N", "après #N";
+- a `blocked*` label;
+- a human gate written in the issue or the task file ("sur ordre du fondateur", "founder approval", "observer 7 jours").
+
+To start the run and link it in one step (issue title and body become the run goal, run id is commented on the issue). This script runs `deps-check.py` first and exits 3 without starting a run when the task is blocked:
 ```bash
 bash <skill_path>/references/scripts/fabro-run-issue.sh <N> <workflow> [owner/repo]
 ```
+
+Board columns: `fabro-link.sh` moves the card to `In Progress`. On a board with another column name, set `CCPM_BOARD_START_STATUS` (for example `Running`).
 
 To link a run that already exists:
 
