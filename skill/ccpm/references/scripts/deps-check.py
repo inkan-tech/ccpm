@@ -17,7 +17,7 @@ Dependencies are read from GitHub, so the check works without a local clone:
     such as "Depends on #N", "Dépend de : #N", "Blocked by #N", "après #N";
   - "Task K" / "Tâche K" in the dependencies section: the K-th task issue of the
     same `epic:` label, in issue-number order (the epic issue itself excluded).
-Each dependency must be CLOSED, and so must its own dependencies (transitive).
+Each dependency must be CLOSED or MERGED (a merged pull request), and so must its own dependencies (transitive).
 
 The task itself is also blocked by a `blocked*` label, and by a human gate
 written in the issue or task file ("sur ordre du fondateur", "founder approval",
@@ -32,7 +32,7 @@ import sys
 
 DEP_SECTION = re.compile(r"^#{2,3}\s*(dependencies|dépendances|depends on|prérequis)\s*$", re.I)
 DEP_LINE = re.compile(
-    r"(depends on|dépend de|blocked by|bloqué par|requires|après|after|attend|waits for)[^\n]*", re.I)
+    r"\b(depends on|dépend de|blocked by|bloqué par|requires|après|after|attend|waits for)\b[^\n]*", re.I)
 ISSUE_REF = re.compile(r"(?<![\w/])#(\d+)\b")
 TASK_REF = re.compile(r"\b(?:task|tâche)\s+(\d+)\b", re.I)
 HUMAN_GATE = re.compile(
@@ -41,6 +41,7 @@ HUMAN_GATE = re.compile(
     r"|observer \d+ jours|\d+ jours d'observation|\d+ jours de (rapports|données|collecte|mesure)"
     r"|after \d+ days of|wait \d+ days)", re.I)
 MAX_DEPTH = 6
+SATISFIED_STATES = {"CLOSED", "MERGED"}  # a merged pull request is as done as a closed issue
 
 
 class CheckError(Exception):
@@ -120,8 +121,12 @@ def dependency_text(body):
             continue
         if inside and re.match(r"^#{1,3}\s", line):
             inside = False
-        if inside or DEP_LINE.search(line):
+        if inside:
             out.append(line)
+        else:
+            m = DEP_LINE.search(line)
+            if m:  # only what follows the keyword: "#N" before it is not a dependency
+                out.append(m.group(0))
     return out
 
 
@@ -162,7 +167,7 @@ def check(repo, n):
             seen.add(dep)
             d = repo.issue(dep)
             via = "" if cur == n else f" (via #{cur})"
-            if d["state"] != "CLOSED":
+            if d["state"] not in SATISFIED_STATES:
                 reasons.append(f"#{dep} is {d['state']}: {d['title']}{via}")
             if depth + 1 < MAX_DEPTH:
                 frontier.append((dep, depth + 1))
