@@ -30,7 +30,7 @@ Before doing anything, read `references/conventions.md` for path standards, fron
 ### 3. Sync — Push to GitHub
 **When**: Local epic/tasks need to become GitHub issues, progress needs to be posted as comments, or a bug is found and needs a linked issue created.
 **Read**: `references/sync.md`
-**Covers**: Epic sync (epic + tasks → GitHub issues + GitHub Project board), issue sync (progress comments), closing issues/epics, bug reporting against completed issues.
+**Covers**: Full sync `/pm sync` (all local epic files ↔ all GitHub issues, section "Full sync"), epic sync (epic + tasks → GitHub issues + GitHub Project board), issue sync (progress comments), closing issues/epics, bug reporting against completed issues.
 
 ### 4. Execute — Start building
 **When**: User wants to start working on one or more GitHub issues with parallel agents.
@@ -73,6 +73,7 @@ For deterministic operations — anything that reads and reports without needing
 | Create or reuse the GitHub Project board | `bash references/scripts/project-board.sh ensure` |
 | Add an issue to the board | `bash references/scripts/project-board.sh add <N>` |
 | Set a board status | `bash references/scripts/project-board.sh status <N> "In Progress"` |
+| Full sync local files ↔ GitHub (`/pm sync`, read-only report; `--worktree --apply` fixes) | `python3 -I references/scripts/sync-check.py --repo <owner/repo> [--ignore N]` |
 | Check that a task's dependencies and preconditions are met (before any run) | `python3 -I references/scripts/deps-check.py <N> --repo <owner/repo>` |
 | Start a Fabro run for an issue and link it (refuses a blocked task) | `bash references/scripts/fabro-run-issue.sh <N> <workflow> [owner/repo]` |
 | Link a Fabro run to an issue | `bash references/scripts/fabro-link.sh run <N> <run_id>` |
