@@ -156,6 +156,40 @@ Synced: <datetime>
 
 ---
 
+## Full sync (`/pm sync`)
+
+**Trigger**: `/pm sync`, "sync with GitHub", "are the epic files up to date with the issues". It compares ALL local epic and task files with ALL GitHub issues.
+
+Epics dir: `specs/epics` if it exists, else `.claude/epics` (`--epics-dir` overrides).
+
+### Process
+
+1. Run the check. It reads the default branch (after a `git fetch`), writes nothing, and calls `gh` once:
+   ```bash
+   python3 -I <skill_path>/references/scripts/sync-check.py --repo OWNER/REPO [--ignore N ...]
+   ```
+   Add `--json` for machine output, `--closed-word WORD` for an extra "closed" status word. Use `--ignore N` for known intentional gaps (katamental: `--ignore 579`, a monthly recurring check). Exit 0: nothing to do. Exit 1: gaps. Exit 2: error.
+2. Read the report:
+   - (a) local open, GitHub closed: the script fixes it (`status:` and `updated:` only).
+   - (c) open GitHub issue without a local file: the script creates the file (epic with `epic` + `epic:<name>` labels: `<epics>/<name>/epic.md`; task with `epic:<name>`: `<epics>/<name>/<N>.md`; no epic label: `<epics>/hors-epic/<N>.md`, option `--orphan-epic`).
+   - (b) local closed, GitHub open; (d) local file whose issue does not exist; (e) epic issue open while all its task issues are closed: report these to the user as decisions. Never fix them yourself.
+3. If (a) or (c) is not empty, apply in a NEW worktree branched from the default branch. Never apply in the main checkout:
+   ```bash
+   git fetch origin && git coworktree add -b chore/pm-sync-<date> <path> origin/<default>
+   python3 -I <skill_path>/references/scripts/sync-check.py --repo OWNER/REPO --worktree --root <path> --apply
+   ```
+   `--apply` works only with `--worktree`. Check `git diff`: the PR changes only the epics dir.
+4. Commit signed (project rules), push, open a PR. Add a PR comment saying it resolves no issue (a sync closes none). Merge only as the project rules say.
+5. Run step 1 again after the merge: it must exit 0 (or list only the decisions of (b), (d), (e)).
+
+### Rules
+
+- Never close or reopen a GitHub issue from a sync. The local files follow GitHub, not the reverse.
+- Never close an epic issue without asking the user, even when (e) lists it.
+- Report (b), (d) and (e) in the final answer as questions for the user.
+
+---
+
 ## Issue Sync — Post Progress to GitHub
 
 **Trigger**: User wants to sync local development progress to a GitHub issue as a comment.
